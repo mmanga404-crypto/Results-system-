@@ -1,0 +1,1056 @@
+Here's an interactive HTML document that builds a complete examination results system with save, print, and download functionality.
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>📊 Examination Results System</title>
+    <!-- jsPDF for PDF export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
+    </script>
+    <style>
+        /* ─── Reset & Base ─── */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f4f8;
+            padding: 30px 20px;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* ─── Header ─── */
+        .header {
+            background: linear-gradient(135deg, #1e3a5f, #2d6a9f);
+            color: #fff;
+            padding: 28px 35px;
+            border-radius: 18px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            box-shadow: 0 8px 30px rgba(30, 58, 95, 0.30);
+        }
+
+        .header h1 {
+            font-weight: 600;
+            font-size: 28px;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header h1 span {
+            font-size: 32px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .header-actions button {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.25s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: blur(4px);
+        }
+
+        .header-actions button:hover {
+            background: rgba(255, 255, 255, 0.28);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+        }
+
+        /* ─── Card ─── */
+        .card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 28px 32px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            margin-bottom: 28px;
+            transition: box-shadow 0.2s;
+        }
+
+        .card:hover {
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+        }
+
+        .card-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #0f2b45;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 2px solid #e9edf2;
+            padding-bottom: 14px;
+        }
+
+        .card-title .badge {
+            background: #2d6a9f;
+            color: #fff;
+            font-size: 13px;
+            padding: 2px 12px;
+            border-radius: 30px;
+            font-weight: 500;
+        }
+
+        /* ─── Form Grid ─── */
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px 30px;
+            margin-bottom: 22px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .form-group label {
+            font-weight: 500;
+            font-size: 14px;
+            color: #334155;
+        }
+
+        .form-group input,
+        .form-group select {
+            padding: 12px 16px;
+            border: 1.5px solid #dde3ea;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            background: #fafcff;
+            color: #1e293b;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #2d6a9f;
+            box-shadow: 0 0 0 4px rgba(45, 106, 159, 0.12);
+        }
+
+        /* ─── Subjects Table ─── */
+        .subjects-section {
+            margin: 18px 0 16px;
+        }
+
+        .subjects-section .sub-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .subjects-section .sub-header h3 {
+            font-weight: 500;
+            font-size: 16px;
+            color: #334155;
+        }
+
+        .btn-add {
+            background: #e8f0fe;
+            color: #1e3a5f;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+        }
+
+        .btn-add:hover {
+            background: #d0e0ff;
+            transform: scale(1.02);
+        }
+
+        .subject-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .subject-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 14px;
+            align-items: center;
+            background: #f8fafc;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 1px solid #eef2f6;
+            transition: background 0.15s;
+        }
+
+        .subject-row:hover {
+            background: #f1f5f9;
+        }
+
+        .subject-row input {
+            padding: 10px 14px;
+            border: 1.5px solid #dde3ea;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #fff;
+            transition: border-color 0.2s;
+        }
+
+        .subject-row input:focus {
+            outline: none;
+            border-color: #2d6a9f;
+            box-shadow: 0 0 0 3px rgba(45, 106, 159, 0.10);
+        }
+
+        .subject-row .btn-remove {
+            background: #fee9e7;
+            border: none;
+            color: #b91c1c;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .subject-row .btn-remove:hover {
+            background: #fecaca;
+            transform: scale(1.05);
+        }
+
+        /* ─── Summary ─── */
+        .summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px 40px;
+            background: #f1f6fb;
+            padding: 16px 22px;
+            border-radius: 12px;
+            margin-top: 16px;
+        }
+
+        .summary-item {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+        }
+
+        .summary-item .label {
+            font-weight: 500;
+            color: #475569;
+            font-size: 14px;
+        }
+
+        .summary-item .value {
+            font-weight: 700;
+            font-size: 20px;
+            color: #0f2b45;
+        }
+
+        .summary-item .value.grade {
+            background: #2d6a9f;
+            color: #fff;
+            padding: 2px 16px;
+            border-radius: 30px;
+            font-size: 18px;
+        }
+
+        /* ─── Buttons ─── */
+        .action-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 22px;
+            padding-top: 18px;
+            border-top: 2px solid #eef2f6;
+        }
+
+        .btn {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.25s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: #1e3a5f;
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: #0f2b45;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(30, 58, 95, 0.30);
+        }
+
+        .btn-success {
+            background: #0b7e4b;
+            color: #fff;
+        }
+        .btn-success:hover {
+            background: #08633b;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(11, 126, 75, 0.30);
+        }
+
+        .btn-info {
+            background: #2d6a9f;
+            color: #fff;
+        }
+        .btn-info:hover {
+            background: #1e4f7a;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(45, 106, 159, 0.30);
+        }
+
+        .btn-danger {
+            background: #b91c1c;
+            color: #fff;
+        }
+        .btn-danger:hover {
+            background: #991515;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(185, 28, 28, 0.30);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: #1e3a5f;
+            border: 2px solid #dde3ea;
+        }
+        .btn-outline:hover {
+            background: #f1f6fb;
+            border-color: #1e3a5f;
+        }
+
+        .btn-warning {
+            background: #d97706;
+            color: #fff;
+        }
+        .btn-warning:hover {
+            background: #b45309;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(217, 119, 6, 0.30);
+        }
+
+        .btn-purple {
+            background: #6d28d9;
+            color: #fff;
+        }
+        .btn-purple:hover {
+            background: #5b21b6;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(109, 40, 217, 0.30);
+        }
+
+        /* ─── Table ─── */
+        .table-wrap {
+            overflow-x: auto;
+            margin-top: 6px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 15px;
+        }
+
+        table thead {
+            background: #f1f6fb;
+            border-radius: 10px;
+        }
+
+        table th {
+            text-align: left;
+            padding: 14px 16px;
+            font-weight: 600;
+            color: #1e3a5f;
+            border-bottom: 2px solid #dde3ea;
+            white-space: nowrap;
+        }
+
+        table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #eef2f6;
+            vertical-align: middle;
+        }
+
+        table tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .grade-badge {
+            display: inline-block;
+            padding: 3px 14px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .grade-A {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        .grade-B {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        .grade-C {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .grade-D {
+            background: #fed7aa;
+            color: #9a3412;
+        }
+        .grade-F {
+            background: #fecaca;
+            color: #991515;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #94a3b8;
+        }
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+        .empty-state p {
+            font-size: 16px;
+        }
+
+        /* ─── Toast ─── */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            padding: 16px 28px;
+            border-radius: 12px;
+            color: #fff;
+            font-weight: 500;
+            font-size: 15px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 999;
+            pointer-events: none;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .toast.success {
+            background: #0b7e4b;
+        }
+        .toast.error {
+            background: #b91c1c;
+        }
+        .toast.info {
+            background: #2d6a9f;
+        }
+
+        /* ─── Responsive ─── */
+        @media (max-width: 760px) {
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 16px;
+                padding: 20px;
+            }
+            .header h1 {
+                font-size: 22px;
+            }
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            .subject-row {
+                grid-template-columns: 1fr 1fr auto;
+                gap: 10px;
+                padding: 10px;
+            }
+            .action-bar .btn {
+                flex: 1 1 100%;
+                justify-content: center;
+            }
+            .card {
+                padding: 18px;
+            }
+            .summary {
+                flex-direction: column;
+                gap: 10px;
+            }
+            .header-actions button {
+                padding: 8px 14px;
+                font-size: 13px;
+            }
+            .toast {
+                left: 20px;
+                right: 20px;
+                bottom: 20px;
+                text-align: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .subject-row {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+            .subject-row .btn-remove {
+                width: 100%;
+                height: 40px;
+            }
+        }
+
+        /* scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #eef2f6;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #b9c7d9;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a8be;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+
+        <!-- ─── Header ─── -->
+        <header class="header">
+            <h1><span>📊</span> Examination Results System</h1>
+            <div class="header-actions">
+                <button onclick="printResults()">🖨️ Print</button>
+                <button onclick="downloadCSV()">📥 CSV</button>
+                <button onclick="downloadPDF()">📄 PDF</button>
+            </div>
+        </header>
+
+        <!-- ─── Form Card ─── -->
+        <div class="card" id="formCard">
+            <div class="card-title">
+                ✏️ Enter Student Results
+                <span class="badge">New</span>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="studentName">Student Name</label>
+                    <input type="text" id="studentName" placeholder="e.g. John Doe" />
+                </div>
+                <div class="form-group">
+                    <label for="rollNumber">Roll Number</label>
+                    <input type="text" id="rollNumber" placeholder="e.g. 2024001" />
+                </div>
+            </div>
+
+            <!-- Subjects -->
+            <div class="subjects-section">
+                <div class="sub-header">
+                    <h3>📚 Subjects &amp; Marks</h3>
+                    <button class="btn-add" onclick="addSubjectRow()">➕ Add Subject</button>
+                </div>
+                <div class="subject-grid" id="subjectGrid">
+                    <!-- rows injected by JS -->
+                </div>
+            </div>
+
+            <!-- Summary -->
+            <div class="summary" id="summaryArea">
+                <div class="summary-item">
+                    <span class="label">Total:</span>
+                    <span class="value" id="totalMarks">0</span>
+                </div>
+                <div class="summary-item">
+                    <span class="label">Percentage:</span>
+                    <span class="value" id="percentageDisplay">0%</span>
+                </div>
+                <div class="summary-item">
+                    <span class="label">Grade:</span>
+                    <span class="value grade" id="gradeDisplay">—</span>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="action-bar">
+                <button class="btn btn-primary" onclick="saveResult()">💾 Save Result</button>
+                <button class="btn btn-success" onclick="saveAndPrint()">🖨️ Save &amp; Print</button>
+                <button class="btn btn-outline" onclick="clearForm()">🗑️ Clear Form</button>
+                <button class="btn btn-danger" onclick="clearAllData()" style="margin-left:auto;">⚠️ Clear All Data</button>
+            </div>
+        </div>
+
+        <!-- ─── Saved Results Card ─── -->
+        <div class="card">
+            <div class="card-title">
+                📋 Saved Results
+                <span class="badge" id="resultCount">0</span>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Name</th>
+                            <th>Roll</th>
+                            <th>Subjects</th>
+                            <th>Total</th>
+                            <th>%</th>
+                            <th>Grade</th>
+                            <th style="text-align:center;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsBody">
+                        <!-- injected by JS -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="emptyState" class="empty-state">
+                <div class="icon">📭</div>
+                <p>No results saved yet. Enter a student's marks and click <strong>Save Result</strong>.</p>
+            </div>
+        </div>
+
+        <!-- ─── Footer ─── -->
+        <div style="text-align:center; padding:20px 0 10px; color:#94a3b8; font-size:14px;">
+            © 2026 Examination Results System &bull; Data stored locally in your browser.
+        </div>
+    </div>
+
+    <!-- ─── Toast ─── -->
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  STATE
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        let results = [];
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  INIT
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFromStorage();
+            renderAll();
+            addSubjectRow(); // start with 2 rows
+            addSubjectRow();
+            updateSummary();
+        });
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  SUBJECT ROWS
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        function addSubjectRow(name = '', marks = '') {
+            const grid = document.getElementById('subjectGrid');
+            const row = document.createElement('div');
+            row.className = 'subject-row';
+            row.innerHTML = `
+            <input type="text" class="sub-name" placeholder="Subject name" value="${name}" />
+            <input type="number" class="sub-marks" placeholder="Marks (0–100)" min="0" max="100" value="${marks}" />
+            <button class="btn-remove" onclick="removeSubjectRow(this)" title="Remove subject">✕</button>
+          `;
+            grid.appendChild(row);
+
+            // auto-update on change
+            row.querySelectorAll('input').forEach(inp => {
+                inp.addEventListener('input', updateSummary);
+                inp.addEventListener('change', updateSummary);
+            });
+            updateSummary();
+        }
+
+        function removeSubjectRow(btn) {
+            const row = btn.closest('.subject-row');
+            if (document.querySelectorAll('.subject-row').length <= 1) {
+                showToast('You need at least one subject.', 'error');
+                return;
+            }
+            row.remove();
+            updateSummary();
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  SUMMARY CALC
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        function getSubjectData() {
+            const rows = document.querySelectorAll('.subject-row');
+            const data = [];
+            rows.forEach(row => {
+                const name = row.querySelector('.sub-name').value.trim() || 'Untitled';
+                const marks = parseFloat(row.querySelector('.sub-marks').value) || 0;
+                data.push({ name, marks: Math.min(100, Math.max(0, marks)) });
+            });
+            return data;
+        }
+
+        function updateSummary() {
+            const subjects = getSubjectData();
+            const total = subjects.reduce((sum, s) => sum + s.marks, 0);
+            const count = subjects.length || 1;
+            const percentage = count > 0 ? (total / count) : 0;
+            const grade = calcGrade(percentage);
+
+            document.getElementById('totalMarks').textContent = total.toFixed(0);
+            document.getElementById('percentageDisplay').textContent = percentage.toFixed(1) + '%';
+            const gradeEl = document.getElementById('gradeDisplay');
+            gradeEl.textContent = grade;
+            gradeEl.className = 'value grade';
+        }
+
+        function calcGrade(percentage) {
+            if (percentage >= 80) return 'A';
+            if (percentage >= 70) return 'B';
+            if (percentage >= 60) return 'C';
+            if (percentage >= 50) return 'D';
+            return 'F';
+        }
+
+        function getGradeClass(grade) {
+            return 'grade-' + grade;
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  SAVE
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        function saveResult() {
+            const name = document.getElementById('studentName').value.trim();
+            const roll = document.getElementById('rollNumber').value.trim();
+            const subjects = getSubjectData();
+
+            if (!name) { showToast('Please enter the student name.', 'error'); return; }
+            if (!roll) { showToast('Please enter the roll number.', 'error'); return; }
+            if (subjects.length === 0) { showToast('Add at least one subject.', 'error'); return; }
+
+            const total = subjects.reduce((sum, s) => sum + s.marks, 0);
+            const percentage = subjects.length > 0 ? (total / subjects.length) : 0;
+            const grade = calcGrade(percentage);
+
+            const record = {
+                id: Date.now(),
+                name,
+                roll,
+                subjects: subjects.map(s => ({ ...s })),
+                total: Math.round(total),
+                percentage: Math.round(percentage * 10) / 10,
+                grade,
+                date: new Date().toLocaleString()
+            };
+
+            results.push(record);
+            saveToStorage();
+            renderAll();
+            clearForm();
+            showToast(`✅ Result for ${name} saved successfully!`, 'success');
+        }
+
+        function saveAndPrint() {
+            saveResult();
+            setTimeout(() => printResults(), 400);
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  DELETE
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        function deleteResult(id) {
+            if (!confirm('Delete this result?')) return;
+            results = results.filter(r => r.id !== id);
+            saveToStorage();
+            renderAll();
+            showToast('🗑️ Result deleted.', 'info');
+        }
+
+        function clearAllData() {
+            if (!confirm('⚠️ Permanently delete ALL saved results?')) return;
+            results = [];
+            saveToStorage();
+            renderAll();
+            showToast('All data cleared.', 'info');
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  RENDER TABLE
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        function renderAll() {
+            const tbody = document.getElementById('resultsBody');
+            const empty = document.getElementById('emptyState');
+            const countBadge = document.getElementById('resultCount');
+
+            countBadge.textContent = results.length;
+
+            if (results.length === 0) {
+                tbody.innerHTML = '';
+                empty.style.display = 'block';
+                return;
+            }
+            empty.style.display = 'none';
+
+            tbody.innerHTML = results.map((r, idx) => {
+                const subjectsStr = r.subjects.map(s => `${s.name} (${s.marks})`).join(', ');
+                return `
+              <tr>
+                <td>${idx + 1}</td>
+                <td><strong>${escHtml(r.name)}</strong></td>
+                <td>${escHtml(r.roll)}</td>
+                <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escHtml(subjectsStr)}">${escHtml(subjectsStr)}</td>
+                <td>${r.total}</td>
+                <td>${r.percentage}%</td>
+                <td><span class="grade-badge ${getGradeClass(r.grade)}">${r.grade}</span></td>
+                <td style="text-align:center;">
+                  <button class="btn btn-danger" style="padding:4px 12px; font-size:13px;" onclick="deleteResult(${r.id})">✕</button>
+                </td>
+              </tr>
+            `;
+            }).join('');
+        }
+
+        function escHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  STORAGE
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        function saveToStorage() {
+            localStorage.setItem('examResults', JSON.stringify(results));
+        }
+
+        function loadFromStorage() {
+            const data = localStorage.getItem('examResults');
+            if (data) {
+                try { results = JSON.parse(data); } catch (e) { results = []; }
+            } else {
+                results = [];
+            }
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  CLEAR FORM
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        function clearForm() {
+            document.getElementById('studentName').value = '';
+            document.getElementById('rollNumber').value = '';
+            document.getElementById('subjectGrid').innerHTML = '';
+            addSubjectRow();
+            addSubjectRow();
+            updateSummary();
+            document.getElementById('studentName').focus();
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  PRINT
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        function printResults() {
+            if (results.length === 0) {
+                showToast('No results to print.', 'error');
+                return;
+            }
+            window.print();
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  DOWNLOAD CSV
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        function downloadCSV() {
+            if (results.length === 0) {
+                showToast('No results to export.', 'error');
+                return;
+            }
+
+            let csv = '\uFEFF'; // BOM for Excel
+            csv += 'Name,Roll,Subjects,Total,Percentage,Grade,Date\n';
+            results.forEach(r => {
+                const subjectsStr = r.subjects.map(s => `${s.name}:${s.marks}`).join('; ');
+                csv +=
+                    `"${r.name}","${r.roll}","${subjectsStr}",${r.total},${r.percentage},${r.grade},"${r.date}"\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `exam_results_${new Date().toISOString().slice(0,10)}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(link.href);
+            showToast('📥 CSV downloaded!', 'success');
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  DOWNLOAD PDF  (using jsPDF)
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        function downloadPDF() {
+            if (results.length === 0) {
+                showToast('No results to export.', 'error');
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'mm', 'a4');
+            const pageW = 210;
+            const margin = 16;
+            let y = 20;
+
+            // ── header ──
+            doc.setFontSize(20);
+            doc.setTextColor('#1e3a5f');
+            doc.text('📊 Examination Results', pageW / 2, y, { align: 'center' });
+            y += 8;
+            doc.setFontSize(11);
+            doc.setTextColor('#555');
+            doc.text(`Generated: ${new Date().toLocaleString()}`, pageW / 2, y, { align: 'center' });
+            y += 14;
+
+            // ── table ──
+            const colWidths = [30, 30, 40, 25, 25, 20];
+            const headers = ['Name', 'Roll', 'Subjects', 'Total', '%', 'Grade'];
+
+            // header bg
+            doc.setFillColor('#f1f6fb');
+            doc.rect(margin, y - 5, pageW - margin * 2, 10, 'F');
+            doc.setFontSize(10);
+            doc.setTextColor('#1e3a5f');
+            doc.setFont('helvetica', 'bold');
+            let x = margin;
+            headers.forEach((h, i) => {
+                doc.text(h, x + 1, y + 2);
+                x += colWidths[i];
+            });
+            y += 10;
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor('#222');
+
+            // rows
+            results.forEach((r, idx) => {
+                if (y > 270) {
+                    doc.addPage();
+                    y = 20;
+                }
+                const subjectsStr = r.subjects.map(s => `${s.name}(${s.marks})`).join(' ');
+                const rowData = [r.name, r.roll, subjectsStr, r.total, r.percentage + '%', r.grade];
+                let cx = margin;
+                rowData.forEach((val, i) => {
+                    const maxW = colWidths[i] - 2;
+                    let display = val.toString();
+                    if (i === 2 && display.length > 18) display = display.slice(0, 16) + '…';
+                    doc.text(display, cx + 1, y + 2);
+                    cx += colWidths[i];
+                });
+                y += 8;
+                // light line
+                if (idx < results.length - 1) {
+                    doc.setDrawColor('#eef2f6');
+                    doc.line(margin, y - 2, pageW - margin, y - 2);
+                }
+            });
+
+            // ── footer ──
+            const pageCount = doc.internal.getNumberOfPages();
+            for (let i = 1; i <= pageCount; i++) {
+                doc.setPage(i);
+                doc.setFontSize(9);
+                doc.setTextColor('#94a3b8');
+                doc.text(`Page ${i} of ${pageCount}`, pageW / 2, 285, { align: 'center' });
+            }
+
+            doc.save(`exam_results_${new Date().toISOString().slice(0,10)}.pdf`);
+            showToast('📄 PDF downloaded!', 'success');
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  TOAST
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        function showToast(message, type = 'info') {
+            const el = document.getElementById('toast');
+            el.textContent = message;
+            el.className = 'toast ' + type + ' show';
+            clearTimeout(el._timeout);
+            el._timeout = setTimeout(() => {
+                el.classList.remove('show');
+            }, 2800);
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  KEYBOARD SHORTCUT: Ctrl+Enter to save
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'Enter') {
+                e.preventDefault();
+                saveResult();
+            }
+        });
+    </script>
+</body>
+</html>
+```
+
+Manage student results with ease – add, save, print, and export
+
+This tool lets you record, review, and export student exam data in one place. Here's how it works:
+
+· Add student & subjects: Enter the student's name and roll number, then use the "Add Subject" button to include as many subjects as needed. Each subject row has a name field and a marks input (0–100).
+· Auto-calculated summary: As you enter marks, the system instantly updates the total, percentage, and letter grade (A–F) at the bottom of the form.
+· Save & manage records: Click "Save Result" to store the current entry in the table below. Each saved record shows all subjects, totals, and a grade badge. Use the "✕" button on any row to delete that entry, or use "Clear All Data" to remove everything.
+· Print & export options: The header buttons let you print the full results table, download a CSV file (compatible with Excel), or generate a clean PDF report with a timestamp and page numbers.
+· Data persistence: All saved results are stored in your browser's local storage, so they remain available even after refreshing the page.
+
+---
+
+Optimization Tip: The sample data is stored locally in your browser. To pre-populate the system with your own student records, you can modify the results array in the JavaScript or use the form to add entries manually.
